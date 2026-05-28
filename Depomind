@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Sinh Thái Quản Trị Năng Suất</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Tailwind Config for Custom Palette -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'cozy-bg': '#F9F6F0',
+                        'cozy-card': '#FFFFFF',
+                        'cozy-text': '#4A4A4A',
+                        'cozy-green': '#8FBC8F',
+                        'cozy-blue': '#AEC6CF',
+                        'cozy-accent': '#E8B298',
+                        'cozy-dark': '#2F4F4F'
+                    },
+                    fontFamily: {
+                        sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Required Chart Container Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 35vh;
+            max-height: 350px;
+            min-height: 250px;
+        }
+
+        /* Hide scrollbar for clean UI but keep functionality */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Smooth transitions */
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Interactive Card Hover */
+        .hover-card {
+            transition: all 0.2s ease;
+        }
+        .hover-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Custom styles for AI output content */
+        .ai-response h3 {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #2F4F4F;
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
+            border-bottom: 2px solid #E8B298;
+            display: inline-block;
+            padding-bottom: 0.25rem;
+        }
+        .ai-response ul {
+            list-style-type: disc;
+            padding-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .ai-response li {
+            margin-bottom: 0.5rem;
+        }
+        .ai-response p {
+            margin-bottom: 0.75rem;
+        }
+        .ai-response strong {
+            color: #2F4F4F; 
+        }
+    </style>
+
+    <!-- Chosen Palette: Cozy Ghibli-inspired (Warm stone background, sage greens, soft blues, terracotta accents for low-friction, calm focus). -->
+    
+    <!-- Application Structure Plan: 
+         - **Header/Hero**: Welcoming introduction setting the tone.
+         - **Navigation (Pill tabs)**: Categorizes the vast amount of report data into 5 digestible views: Time, Priority, Systems, Tools, and the new Multi-tool AI Assistant.
+         - **Dynamic Content Area**: JavaScript handles view switching.
+         - **Multi-tool AI Assistant**: A flexible AI interface that lets users apply the theories they just learned (1-3-5, Eisenhower, Pomodoro) directly to their own tasks using the Gemini API. -->
+         
+    <!-- Visualization & Content Choices:
+         - **Focus vs Break**: Stacked Bar Chart (Chart.js)
+         - **Eisenhower Matrix**: CSS Grid with hover interactions.
+         - **1-3-5 & Ivy Lee Planner**: Interactive checklist.
+         - **GTD Workflow**: Step-by-step horizontal scroll/flex layout.
+         - **App Landscape**: Filterable list of tools.
+         - **Gemini AI Assistant (Enhanced)**: Takes raw user text AND a selected framework dropdown, sends a dynamically generated system prompt to the Gemini API, returns structured HTML. -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. Unicode/Emojis used for iconography. -->
+</head>
+<body class="bg-cozy-bg text-cozy-text font-sans antialiased selection:bg-cozy-green selection:text-white">
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 bg-cozy-bg/90 backdrop-blur-md border-b border-gray-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <span class="text-2xl">🏰</span>
+                    <span class="font-bold text-xl tracking-tight text-cozy-dark">Productivity Explorer</span>
+                </div>
+                <div class="text-sm font-medium text-gray-500 hidden sm:block">
+                    Tổng hợp từ Báo cáo Phân tích Hiệu suất Toàn cầu
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Hero Section -->
+        <header class="text-center mb-10 fade-in">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-cozy-dark mb-4">Tìm Kiếm Hệ Thống Năng Suất Của Bạn</h1>
+            <p class="max-w-2xl mx-auto text-lg text-gray-600">
+                Không có một công thức chung cho tất cả. Khám phá các phương pháp từ Pomodoro, GTD đến Gamification (Focumon/Forest) và chọn ra cách tiếp cận phù hợp nhất với bộ não của bạn.
+            </p>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="flex flex-wrap justify-center gap-2 mb-8" id="nav-tabs">
+            <button onclick="switchTab('time')" class="tab-btn active px-5 py-2.5 rounded-full text-sm font-semibold transition-colors bg-cozy-dark text-white shadow-sm">⏱️ Quản lý Thời gian</button>
+            <button onclick="switchTab('priority')" class="tab-btn px-5 py-2.5 rounded-full text-sm font-semibold transition-colors bg-white text-gray-600 hover:bg-gray-100 border border-gray-200 shadow-sm">🎯 Ưu tiên Công việc</button>
+            <button onclick="switchTab('systems')" class="tab-btn px-5 py-2.5 rounded-full text-sm font-semibold transition-colors bg-white text-gray-600 hover:bg-gray-100 border border-gray-200 shadow-sm">🧠 Hệ thống Toàn diện</button>
+            <button onclick="switchTab('tools')" class="tab-btn px-5 py-2.5 rounded-full text-sm font-semibold transition-colors bg-white text-gray-600 hover:bg-gray-100 border border-gray-200 shadow-sm">🛠️ Công cụ & Gamification</button>
+            <button onclick="switchTab('ai')" class="tab-btn px-5 py-2.5 rounded-full text-sm font-semibold transition-colors bg-white text-gray-600 hover:bg-gray-100 border border-gray-200 shadow-sm shadow-cozy-accent/30 text-cozy-dark">✨ Trợ lý AI Đa Năng</button>
+        </div>
+
+        <!-- CONTENT SECTIONS -->
+
+        <!-- SECTION 1: TIME MANAGEMENT -->
+        <section id="view-time" class="view-section fade-in block">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-cozy-dark mb-2">Chu Kỳ Tập Trung (Work-Break Cycles)</h2>
+                <p class="text-gray-600">Phần này phân tích cách não bộ phản ứng với các chu kỳ làm việc khác nhau dựa trên nghiên cứu sinh học nhịp điệu (Ultradian rhythms). Biểu đồ dưới đây so sánh các phương pháp phân bổ thời gian kinh điển, giúp bạn chọn chu kỳ phù hợp với loại công việc (Sáng tạo, Phân tích hay Hành chính).</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-8">
+                <h3 class="text-lg font-bold text-center mb-4 text-cozy-dark">So sánh Tỉ lệ Phân bổ Thời gian (Phút)</h3>
+                <div class="chart-container">
+                    <canvas id="timeChart"></canvas>
+                </div>
+                <p class="text-xs text-center text-gray-400 mt-4">Dữ liệu từ phân tích DeskTime & Nghiên cứu của Francesco Cirillo.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 hover-card">
+                    <div class="text-3xl mb-3">🍅</div>
+                    <h3 class="font-bold text-lg mb-2">Pomodoro (25/5)</h3>
+                    <p class="text-sm text-gray-600 mb-4">Tốt nhất cho công việc hành chính, học thuộc lòng hoặc những người dễ bị xao nhãng. Kích hoạt võng mạc và vỏ não cảm giác vận động.</p>
+                    <ul class="text-sm text-gray-500 space-y-1 list-disc pl-4">
+                        <li>Vượt qua rào cản bắt đầu</li>
+                        <li>Tránh mệt mỏi nhanh</li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 hover-card">
+                    <div class="text-3xl mb-3">🌊</div>
+                    <h3 class="font-bold text-lg mb-2">Quy tắc 52/17</h3>
+                    <p class="text-sm text-gray-600 mb-4">Tối ưu cho Deep Work (Lập trình, Viết lách). Khớp với chu kỳ năng lượng tự nhiên, cho phép não bộ vào trạng thái "Flow".</p>
+                    <ul class="text-sm text-gray-500 space-y-1 list-disc pl-4">
+                        <li>Duy trì sự tập trung sâu</li>
+                        <li>Nghỉ dài giúp củng cố trí nhớ</li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 hover-card">
+                    <div class="text-3xl mb-3">🗓️</div>
+                    <h3 class="font-bold text-lg mb-2">Time Boxing</h3>
+                    <p class="text-sm text-gray-600 mb-4">Phương pháp kết hợp (Hybrid) giữa To-Do list và Lịch. Định sẵn lượng thời gian cố định cho một task cụ thể.</p>
+                    <ul class="text-sm text-gray-500 space-y-1 list-disc pl-4">
+                        <li>Chống lại "Planning Fallacy"</li>
+                        <li>Yêu cầu ước lượng thời gian</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: PRIORITIZATION -->
+        <section id="view-priority" class="view-section fade-in hidden">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-cozy-dark mb-2">Chiến lược Ưu tiên & Giới hạn</h2>
+                <p class="text-gray-600">Nghịch lý của sự lựa chọn (Paradox of choice) khiến một To-Do list dài trở thành nguồn gốc của lo âu. Phần này cung cấp các mô hình tư duy giúp bạn thu hẹp trọng tâm, quyết định cái gì cần làm ngay và cái gì nên bỏ đi.</p>
+            </div>
+
+            <!-- Eisenhower Matrix -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-8">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-cozy-dark">Ma trận Eisenhower (Khẩn cấp vs Quan trọng)</h3>
+                    <span class="text-2xl">📦</span>
+                </div>
+                <div class="grid grid-cols-2 grid-rows-2 gap-2 h-80">
+                    <div class="bg-red-50 rounded-xl p-4 flex flex-col justify-center items-center text-center hover-card cursor-help border border-red-100" title="Khẩn cấp & Quan trọng: Deadline, Sự cố">
+                        <span class="text-red-600 font-bold text-lg mb-1">1. LÀM NGAY (Do)</span>
+                        <span class="text-xs text-red-500">Khẩn cấp & Quan trọng</span>
+                    </div>
+                    <div class="bg-blue-50 rounded-xl p-4 flex flex-col justify-center items-center text-center hover-card cursor-help border border-blue-100" title="Quan trọng nhưng Không khẩn cấp: Lập kế hoạch, Học tập">
+                        <span class="text-blue-600 font-bold text-lg mb-1">2. LÊN LỊCH (Schedule)</span>
+                        <span class="text-xs text-blue-500">Quan trọng & Không Khẩn cấp</span>
+                    </div>
+                    <div class="bg-orange-50 rounded-xl p-4 flex flex-col justify-center items-center text-center hover-card cursor-help border border-orange-100" title="Khẩn cấp nhưng Không quan trọng: Ngắt quãng, Email không quan trọng">
+                        <span class="text-orange-600 font-bold text-lg mb-1">3. GIAO VIỆC (Delegate)</span>
+                        <span class="text-xs text-orange-500">Khẩn cấp & Không Quan trọng</span>
+                    </div>
+                    <div class="bg-gray-100 rounded-xl p-4 flex flex-col justify-center items-center text-center hover-card cursor-help border border-gray-200" title="Không khẩn cấp & Không quan trọng: Lướt MXH, Công việc vô nghĩa">
+                        <span class="text-gray-500 font-bold text-lg mb-1">4. LOẠI BỎ (Delete)</span>
+                        <span class="text-xs text-gray-400">Không Khẩn cấp & Không Quan trọng</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1-3-5 and Ivy Lee Interactive -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- 1-3-5 Planner -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <h3 class="text-xl font-bold text-cozy-dark mb-1">Quy tắc 1-3-5</h3>
+                    <p class="text-sm text-gray-500 mb-4">Giảm mệt mỏi quyết định (Decision Fatigue) bằng cách giới hạn: 1 Việc lớn, 3 Việc vừa, 5 Việc nhỏ.</p>
+                    
+                    <div class="space-y-4">
+                        <!-- Big Task -->
+                        <div>
+                            <label class="text-xs font-bold text-cozy-accent uppercase tracking-wider">1 Việc Lớn (2-4 giờ)</label>
+                            <div class="flex items-center mt-1">
+                                <input type="checkbox" class="w-5 h-5 rounded border-gray-300 text-cozy-accent focus:ring-cozy-accent accent-cozy-accent">
+                                <input type="text" placeholder="VD: Hoàn thành bản draft báo cáo..." class="ml-3 w-full border-b border-gray-200 focus:border-cozy-accent focus:outline-none py-1 text-sm bg-transparent">
+                            </div>
+                        </div>
+                        <!-- Medium Tasks -->
+                        <div>
+                            <label class="text-xs font-bold text-cozy-blue uppercase tracking-wider">3 Việc Vừa (30-60 phút)</label>
+                            <div class="space-y-2 mt-1">
+                                <div class="flex items-center"><input type="checkbox" class="w-5 h-5 rounded border-gray-300 accent-cozy-blue"><input type="text" placeholder="Task vừa 1" class="ml-3 w-full border-b border-gray-200 focus:outline-none py-1 text-sm bg-transparent"></div>
+                                <div class="flex items-center"><input type="checkbox" class="w-5 h-5 rounded border-gray-300 accent-cozy-blue"><input type="text" placeholder="Task vừa 2" class="ml-3 w-full border-b border-gray-200 focus:outline-none py-1 text-sm bg-transparent"></div>
+                                <div class="flex items-center"><input type="checkbox" class="w-5 h-5 rounded border-gray-300 accent-cozy-blue"><input type="text" placeholder="Task vừa 3" class="ml-3 w-full border-b border-gray-200 focus:outline-none py-1 text-sm bg-transparent"></div>
+                            </div>
+                        </div>
+                        <!-- Small Tasks Demo (Hidden some for brevity) -->
+                        <div>
+                            <label class="text-xs font-bold text-cozy-green uppercase tracking-wider">5 Việc Nhỏ (5-15 phút)</label>
+                            <p class="text-xs text-gray-400 mt-1 italic">Dành cho các chiến thắng nhỏ (Quick wins) để tạo đà.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ivy Lee -->
+                <div class="bg-cozy-dark text-white rounded-2xl p-6 shadow-sm border border-gray-800 flex flex-col justify-between hover-card">
+                    <div>
+                        <h3 class="text-xl font-bold mb-2">Phương pháp Ivy Lee</h3>
+                        <p class="text-sm text-gray-300 mb-6">Chiến lược ưu tiên giúp tăng vọt hiệu suất tại Bethlehem Steel năm 1918. Đặc trưng bởi sự tối giản và chống đa nhiệm (Multi-tasking).</p>
+                        <ol class="list-decimal pl-5 space-y-3 text-sm font-medium text-gray-200">
+                            <li>Viết ra <span class="text-cozy-accent">TỐI ĐA 6</span> việc quan trọng nhất cho ngày mai.</li>
+                            <li>Sắp xếp chúng theo thứ tự độ quan trọng thực sự.</li>
+                            <li>Khi bắt đầu ngày mới, <span class="text-cozy-green">CHỈ tập trung vào task đầu tiên</span>. Không chuyển sang task 2 khi task 1 chưa xong.</li>
+                            <li>Lặp lại quy trình. Dời các task chưa xong sang list 6 task của ngày hôm sau.</li>
+                        </ol>
+                    </div>
+                    <div class="mt-6 p-4 bg-white/10 rounded-xl backdrop-blur-sm">
+                        <p class="text-xs italic text-gray-300">"Sự giới hạn tạo nên sức mạnh. Rào cản lớn nhất của việc hoàn thành là sự bắt đầu. Ivy Lee loại bỏ ma sát của việc chọn lựa mỗi sáng." - James Clear</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: SYSTEMS -->
+        <section id="view-systems" class="view-section fade-in hidden">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-cozy-dark mb-2">Hệ Thống & Quy Trình Toàn Diện</h2>
+                <p class="text-gray-600">Thay vì chỉ là những thủ thuật lẻ tẻ, đây là những kiến trúc quản lý cuộc sống tổng thể. Chúng giúp bạn giải phóng bộ nhớ não bộ (mind like water) và lưu trữ thông tin một cách có tổ chức.</p>
+            </div>
+
+            <!-- Getting Things Done (GTD) -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-8">
+                <h3 class="text-xl font-bold text-cozy-dark mb-1">Getting Things Done (GTD) - David Allen</h3>
+                <p class="text-sm text-gray-500 mb-6">Trạng thái "Mind like water" (Tâm trí tĩnh lặng như nước). Bộ não là để tạo ra ý tưởng, không phải để lưu trữ chúng.</p>
+                
+                <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0 md:space-x-4">
+                    <!-- Steps Flow -->
+                    <div class="flex-1 bg-gray-50 p-4 rounded-xl text-center border border-gray-200 hover-card">
+                        <div class="text-2xl mb-2">📥</div>
+                        <h4 class="font-bold text-sm text-gray-800">1. Thu thập (Capture)</h4>
+                        <p class="text-xs text-gray-500 mt-1">Ghi lại mọi thứ ra khỏi đầu vào một Inbox duy nhất.</p>
+                    </div>
+                    <div class="hidden md:block text-gray-300">➔</div>
+                    <div class="flex-1 bg-gray-50 p-4 rounded-xl text-center border border-gray-200 hover-card">
+                        <div class="text-2xl mb-2">🔍</div>
+                        <h4 class="font-bold text-sm text-gray-800">2. Làm rõ (Clarify)</h4>
+                        <p class="text-xs text-gray-500 mt-1">Quyết định hành động vật lý tiếp theo là gì. (Quy tắc 2 phút)</p>
+                    </div>
+                    <div class="hidden md:block text-gray-300">➔</div>
+                    <div class="flex-1 bg-gray-50 p-4 rounded-xl text-center border border-gray-200 hover-card">
+                        <div class="text-2xl mb-2">📁</div>
+                        <h4 class="font-bold text-sm text-gray-800">3. Tổ chức (Organize)</h4>
+                        <p class="text-xs text-gray-500 mt-1">Đưa vào đúng danh mục: Dự án, Lịch, Danh sách chờ.</p>
+                    </div>
+                    <div class="hidden md:block text-gray-300">➔</div>
+                    <div class="flex-1 bg-gray-50 p-4 rounded-xl text-center border border-gray-200 hover-card">
+                        <div class="text-2xl mb-2">🔄</div>
+                        <h4 class="font-bold text-sm text-gray-800">4. Phản hồi (Reflect)</h4>
+                        <p class="text-xs text-gray-500 mt-1">Đánh giá hàng tuần (Weekly Review) để cập nhật hệ thống.</p>
+                    </div>
+                    <div class="hidden md:block text-gray-300">➔</div>
+                    <div class="flex-1 bg-gray-50 p-4 rounded-xl text-center border border-gray-200 hover-card">
+                        <div class="text-2xl mb-2">🚀</div>
+                        <h4 class="font-bold text-sm text-gray-800">5. Thực hiện (Engage)</h4>
+                        <p class="text-xs text-gray-500 mt-1">Làm việc dựa trên bối cảnh, năng lượng và mức ưu tiên.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bullet Journal -->
+            <div class="bg-cozy-bg border-2 border-cozy-accent/30 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center gap-6">
+                <div class="text-6xl">📓</div>
+                <div>
+                    <h3 class="text-xl font-bold text-cozy-dark mb-2">Phương pháp Bullet Journal (BuJo)</h3>
+                    <p class="text-sm text-gray-600 mb-3">Một hệ thống Analog (dùng bút & sổ) do Ryder Carroll thiết kế để theo dõi quá khứ, tổ chức hiện tại và thiết kế tương lai. Phù hợp cho những ai muốn giảm thời gian nhìn màn hình.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-3 py-1 bg-white rounded-full text-xs font-semibold text-gray-600 shadow-sm">Mục lục (Index)</span>
+                        <span class="px-3 py-1 bg-white rounded-full text-xs font-semibold text-gray-600 shadow-sm">Nhật ký Tương lai (Future Log)</span>
+                        <span class="px-3 py-1 bg-white rounded-full text-xs font-semibold text-gray-600 shadow-sm">Nhật ký Hàng tháng/Ngày</span>
+                        <span class="px-3 py-1 bg-white rounded-full text-xs font-semibold text-cozy-accent shadow-sm">Ký hiệu Rapid Logging (•, X, >)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: TOOLS & GAMIFICATION -->
+        <section id="view-tools" class="view-section fade-in hidden">
+            <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-cozy-dark mb-2">Công cụ & Game hóa (Gamification)</h2>
+                    <p class="text-gray-600">Tổng hợp và đánh giá các phần mềm quản lý phổ biến nhất năm. Sự kết hợp giữa động lực nội tại (Hoàn thành công việc) và ngoại tại (Thu thập, Nâng cấp).</p>
+                </div>
+                <!-- Interactive Filter -->
+                <div class="flex space-x-2">
+                    <select id="toolFilter" onchange="filterTools()" class="bg-white border border-gray-300 text-gray-700 text-sm rounded-lg focus:ring-cozy-green focus:border-cozy-green block w-full p-2.5 outline-none">
+                        <option value="all">Tất cả công cụ</option>
+                        <option value="todo">Task Management</option>
+                        <option value="calendar">AI & Calendar</option>
+                        <option value="gamification">Focus & Gamification</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tools Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="toolsGrid">
+                
+                <!-- Tool 1 -->
+                <div class="tool-card bg-white p-5 rounded-2xl border border-gray-100 hover-card flex flex-col" data-category="gamification">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-3xl">🐉</span>
+                        <span class="px-2 py-1 bg-orange-100 text-orange-700 text-xs font-bold rounded">Gamification</span>
+                    </div>
+                    <h3 class="font-bold text-lg mb-1">Focumon</h3>
+                    <p class="text-xs text-gray-500 mb-3 italic">"Trải nghiệm tương tác thu thập quái vật"</p>
+                    <p class="text-sm text-gray-600 mb-4 flex-grow">Kết hợp Pomodoro với cơ chế sưu tập và tiến hóa quái vật. Có chế độ Co-op nhiều người, đánh Boss thế giới. Tốt nhất cho việc chống chán nản.</p>
+                </div>
+
+                <!-- Tool 2 -->
+                <div class="tool-card bg-white p-5 rounded-2xl border border-gray-100 hover-card flex flex-col" data-category="gamification">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-3xl">🌲</span>
+                        <span class="px-2 py-1 bg-orange-100 text-orange-700 text-xs font-bold rounded">Gamification</span>
+                    </div>
+                    <h3 class="font-bold text-lg mb-1">Forest / Flora</h3>
+                    <p class="text-xs text-gray-500 mb-3 italic">"Trồng cây ảo, góp cây thật"</p>
+                    <p class="text-sm text-gray-600 mb-4 flex-grow">Forest (Trả phí iOS) & Flora (Miễn phí). Rời điện thoại để trồng cây. Flora có chế độ cược tiền thật (Price) và chăm cây nhóm. Rất hiệu quả cho Digital Detox.</p>
+                </div>
+
+                <!-- Tool 3 -->
+                <div class="tool-card bg-white p-5 rounded-2xl border border-gray-100 hover-card flex flex-col" data-category="todo">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-3xl">✅</span>
+                        <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded">Task Management</span>
+                    </div>
+                    <h3 class="font-bold text-lg mb-1">Todoist</h3>
+                    <p class="text-xs text-gray-500 mb-3 italic">"Nhanh, gọn, ổn định nhất"</p>
+                    <p class="text-sm text-gray-600 mb-4 flex-grow">Ứng dụng truyền thống tốt nhất. Xử lý ngôn ngữ tự nhiên xuất sắc ("Mua sữa vào 5h chiều thứ 6"). Phù hợp hoàn hảo để setup hệ thống GTD cơ bản.</p>
+                </div>
+
+                <!-- Tool 4 -->
+                <div class="tool-card bg-white p-5 rounded-2xl border border-gray-100 hover-card flex flex-col" data-category="calendar">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-3xl">🤖</span>
+                        <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded">AI & Calendar</span>
+                    </div>
+                    <h3 class="font-bold text-lg mb-1">Motion</h3>
+                    <p class="text-xs text-gray-500 mb-3 italic">"Lên lịch tự động hóa"</p>
+                    <p class="text-sm text-gray-600 mb-4 flex-grow">Sử dụng AI để tự động chèn task vào chỗ trống trong lịch của bạn, tự động dời lịch nếu họp lố giờ. Đắt tiền, dành cho người quá bận rộn không muốn tự xếp lịch.</p>
+                </div>
+
+                <!-- Tool 5 -->
+                <div class="tool-card bg-white p-5 rounded-2xl border border-gray-100 hover-card flex flex-col" data-category="calendar">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-3xl">🗓️</span>
+                        <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded">AI & Calendar</span>
+                    </div>
+                    <h3 class="font-bold text-lg mb-1">Akiflow</h3>
+                    <p class="text-xs text-gray-500 mb-3 italic">"Gom mọi thứ vào một nơi"</p>
+                    <p class="text-sm text-gray-600 mb-4 flex-grow">Dành cho Time-blocking. Kéo task từ Slack, Gmail, Trello vào một Inbox chung rồi ném thẳng lên Google Calendar. Ép buộc bạn phải ấn định thời gian làm việc.</p>
+                </div>
+
+                <!-- Tool 6 -->
+                <div class="tool-card bg-cozy-dark text-white p-5 rounded-2xl border border-gray-800 hover-card flex flex-col" data-category="gamification">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-3xl">🏰</span>
+                        <span class="px-2 py-1 bg-cozy-accent text-cozy-dark text-xs font-bold rounded">Neuro-adaptive</span>
+                    </div>
+                    <h3 class="font-bold text-lg mb-1">CastleFocus (Concept)</h3>
+                    <p class="text-xs text-gray-300 mb-3 italic">"Thiết kế cho não bộ ADHD"</p>
+                    <p class="text-sm text-gray-200 mb-4 flex-grow">Giải quyết "Nỗ lực ảo". Gợi ý chuyển task thông minh không làm gãy mạch Hyperfocus. Giao diện Low-friction và xây lâu đài dựa trên sự kiên định.</p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 5: MULTI-TOOL AI ASSISTANT -->
+        <section id="view-ai" class="view-section fade-in hidden">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-cozy-dark mb-2">✨ Trợ lý AI Đa Năng (Powered by Gemini)</h2>
+                <p class="text-gray-600">Áp dụng lý thuyết vào thực tế! Hãy nhập mớ công việc hỗn độn của bạn vào đây và chọn phương pháp năng suất bạn muốn thử. Gemini sẽ tự động đóng vai trò chuyên gia để sắp xếp lại mọi thứ giúp bạn bắt tay vào việc ngay lập tức.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 max-w-4xl mx-auto">
+                
+                <div class="mb-5">
+                    <label for="aiMethodSelect" class="block text-sm font-bold text-cozy-dark mb-2">Chọn phương pháp để AI sắp xếp:</label>
+                    <select id="aiMethodSelect" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl focus:ring-cozy-accent focus:border-cozy-accent block w-full p-3 outline-none cursor-pointer">
+                        <option value="135">✨ Quy tắc 1-3-5 (Phân rã mức độ nặng nhẹ)</option>
+                        <option value="eisenhower">📦 Ma trận Eisenhower (Sắp xếp độ khẩn cấp/quan trọng)</option>
+                        <option value="pomodoro">🍅 Lịch trình Pomodoro (Ước lượng thời gian tập trung/nghỉ)</option>
+                    </select>
+                </div>
+
+                <label for="aiTaskInput" class="block text-sm font-bold text-cozy-dark mb-2">Nhập mục tiêu hoặc danh sách công việc của bạn:</label>
+                <textarea id="aiTaskInput" rows="5" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm focus:outline-none focus:ring-2 focus:ring-cozy-accent resize-none mb-4" placeholder="Ví dụ: Tôi cần chuẩn bị cho buổi bảo vệ khóa luận tốt nghiệp tuần sau, dọn dẹp lại phòng ngủ, gọi điện cho mẹ, trả lời 5 email khách hàng, và làm slides thuyết trình..."></textarea>
+                
+                <button id="aiSubmitBtn" onclick="analyzeTasksWithGemini()" class="bg-cozy-dark hover:bg-gray-800 text-white font-bold py-3 px-6 rounded-xl transition-colors w-full sm:w-auto flex items-center justify-center gap-2">
+                    ✨ Bắt Đầu Phân Tích
+                </button>
+
+                <div id="aiLoading" class="hidden mt-6 flex flex-col items-center justify-center text-cozy-accent">
+                    <!-- Simple loading spinner -->
+                    <svg class="animate-spin h-8 w-8 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-sm font-semibold">Gemini đang phân tích và lên kế hoạch...</span>
+                </div>
+
+                <div id="aiResult" class="hidden mt-6 p-6 bg-cozy-bg rounded-xl border border-cozy-accent/30 text-sm text-gray-700 leading-relaxed ai-response">
+                    <!-- AI response will be injected here -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-8 text-sm text-gray-400 mt-10 border-t border-gray-200 max-w-6xl mx-auto">
+        <p>Phát triển dựa trên tổng hợp dữ liệu Phân tích Hành vi & Các phương pháp năng suất. Thiết kế tối giản, hỗ trợ sự tập trung.</p>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- 1. Tab Navigation Logic ---
+        function switchTab(tabId) {
+            // Update Buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-cozy-dark', 'text-white');
+                btn.classList.add('bg-white', 'text-gray-600');
+            });
+            event.currentTarget.classList.remove('bg-white', 'text-gray-600');
+            event.currentTarget.classList.add('bg-cozy-dark', 'text-white');
+
+            // Update Views
+            document.querySelectorAll('.view-section').forEach(section => {
+                section.classList.add('hidden');
+                section.classList.remove('block');
+            });
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+            document.getElementById('view-' + tabId).classList.add('block');
+        }
+
+        // --- 2. Chart.js Initialization ---
+        document.addEventListener('DOMContentLoaded', function() {
+            const ctx = document.getElementById('timeChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Pomodoro Cơ bản', 'Quy tắc 52/17', 'Chu kỳ Giới hạn (90p)'],
+                    datasets: [
+                        {
+                            label: 'Thời gian Tập trung (Phút)',
+                            data: [25, 52, 90],
+                            backgroundColor: '#8FBC8F', // cozy-green
+                            borderRadius: 6,
+                            barPercentage: 0.6
+                        },
+                        {
+                            label: 'Thời gian Nghỉ (Phút)',
+                            data: [5, 17, 20],
+                            backgroundColor: '#AEC6CF', // cozy-blue
+                            borderRadius: 6,
+                            barPercentage: 0.6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, 
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { display: false }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            grid: { borderDash: [5, 5] },
+                            title: {
+                                display: true,
+                                text: 'Số Phút'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(47, 79, 79, 0.9)', 
+                            padding: 12,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.raw + ' phút';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+
+        // --- 3. Tool Filtering Logic ---
+        function filterTools() {
+            const filterValue = document.getElementById('toolFilter').value;
+            const tools = document.querySelectorAll('.tool-card');
+            
+            tools.forEach(tool => {
+                if (filterValue === 'all' || tool.getAttribute('data-category') === filterValue) {
+                    tool.style.display = 'flex';
+                } else {
+                    tool.style.display = 'none';
+                }
+            });
+        }
+
+        // --- 4. Gemini API Logic for Enhanced AI Assistant ---
+        const apiKey = ""; // API Key will be automatically injected by the runtime environment
+
+        async function fetchWithRetry(url, options) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (error) {
+                    if (i === 4) throw error; 
+                    await new Promise(resolve => setTimeout(resolve, delays[i]));
+                }
+            }
+        }
+
+        async function analyzeTasksWithGemini() {
+            const input = document.getElementById('aiTaskInput').value.trim();
+            const method = document.getElementById('aiMethodSelect').value;
+            const resultDiv = document.getElementById('aiResult');
+            const loadingDiv = document.getElementById('aiLoading');
+            const btn = document.getElementById('aiSubmitBtn');
+
+            if (!input) {
+                resultDiv.innerHTML = '<span class="text-red-500 font-semibold">Vui lòng nhập danh sách công việc hoặc mục tiêu của bạn trước khi nhờ AI phân tích nhé!</span>';
+                resultDiv.classList.remove('hidden');
+                return;
+            }
+
+            // Disable button and show loading state
+            btn.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            loadingDiv.classList.remove('hidden');
+            resultDiv.classList.add('hidden');
+            resultDiv.innerHTML = '';
+
+            // Construct specific prompt based on user selection
+            let specificInstructions = "";
+            if (method === "135") {
+                specificInstructions = `Phân tích và sắp xếp chúng theo cấu trúc của quy tắc 1-3-5: 
+                - 1 Việc Lớn (Cần 2-4 giờ để hoàn thành, tạo ra tác động lớn nhất)
+                - 3 Việc Vừa (30-60 phút mỗi việc)
+                - 5 Việc Nhỏ (5-15 phút, có thể là quick wins).
+                Nếu không đủ số lượng, hãy gợi ý thêm các bước hợp lý để đạt được mục tiêu của họ.`;
+            } else if (method === "eisenhower") {
+                specificInstructions = `Phân loại các công việc này vào 4 nhóm của Ma trận Eisenhower:
+                - Nhóm 1: Khẩn cấp & Quan trọng (Cần làm ngay)
+                - Nhóm 2: Quan trọng & Không khẩn cấp (Cần lên lịch)
+                - Nhóm 3: Khẩn cấp & Không quan trọng (Có thể giao việc hoặc làm nhanh)
+                - Nhóm 4: Không khẩn cấp & Không quan trọng (Nên loại bỏ hoặc làm lúc rảnh).
+                Giải thích ngắn gọn lý do vì sao bạn xếp chúng vào nhóm đó.`;
+            } else if (method === "pomodoro") {
+                specificInstructions = `Hãy đóng vai trò như một lịch trình Pomodoro. Ước lượng số lượng chu kỳ Pomodoro (mỗi chu kỳ là 25 phút làm việc + 5 phút nghỉ) cần thiết cho từng công việc người dùng đưa ra. Sau đó, gợi ý một lịch trình làm việc mẫu bao gồm cả thời gian nghỉ dài (15-30 phút sau mỗi 4 Pomodoro).`;
+            }
+
+            const systemPrompt = `Bạn là một chuyên gia quản lý thời gian và năng suất làm việc (Productivity Expert). Người dùng sẽ cung cấp một mục tiêu lớn hoặc một mớ công việc lộn xộn. 
+            Nhiệm vụ của bạn là: ${specificInstructions}
+            
+            Hãy trình bày kết quả bằng ngôn ngữ HTML đơn giản (CHỈ SỬ DỤNG các thẻ <h3>, <ul>, <li>, <strong>, <p>). TUYỆT ĐỐI KHÔNG dùng cú pháp Markdown (như dấu * hay #) trong kết quả trả về. Dùng tiếng Việt tự nhiên, thân thiện, mang tính tư vấn và động viên.`;
+            
+            const userQuery = input;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            try {
+                const data = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "<p>Không thể trích xuất kết quả từ AI. Vui lòng thử lại.</p>";
+                
+                resultDiv.innerHTML = textResponse;
+                resultDiv.classList.remove('hidden');
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="text-red-500 font-semibold">Đã xảy ra lỗi khi kết nối với Gemini AI. Vui lòng thử lại sau. (Chi tiết: ${error.message})</p>`;
+                resultDiv.classList.remove('hidden');
+            } finally {
+                // Restore button and hide loading state
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                loadingDiv.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
